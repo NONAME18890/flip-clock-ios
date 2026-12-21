@@ -1,0 +1,21 @@
+{
+  "name": "flip-clock-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "翻页时钟 iOS 原生外壳（Capacitor）",
+  "packageManager": "pnpm@11.28.5",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open:ios": "cap open ios",
+    "build:ios:unsigned": "bash scripts/build-unsigned-ipa.sh"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "8.0.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "appId": "com.flipclock.ios",
+  "appName": "翻页时钟",
+  "webDir": "www",
+  "backgroundColor": "#070707",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#070707"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK"
+    }
+  }
+}

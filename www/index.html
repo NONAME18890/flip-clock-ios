@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="midnight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>翻页时钟 · Flip Clock</title>
+  <meta name="description" content="一款安静、优雅、可离线使用的翻页时钟。支持主题、12/24 小时制、全屏、屏幕常亮与翻页音效。">
+  <meta name="theme-color" content="#070707">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="翻页时钟">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('flip-clock-settings-v1') || '{}');
+        var themes = ['midnight', 'paper', 'ocean'];
+        if (themes.indexOf(saved.theme) !== -1) {
+          document.documentElement.dataset.theme = saved.theme;
+        }
+        if (saved.showSeconds === false) {
+          document.documentElement.classList.add('seconds-off');
+        }
+      } catch (error) { /* storage can be unavailable */ }
+      try {
+        if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform()) {
+          document.documentElement.classList.add('native-app');
+        }
+      } catch (error) { /* the Capacitor bridge may not exist yet */ }
+      /* A file:// page cannot load the manifest without a CORS error; it
+         is only useful (and only works) when the app is served over HTTP(S). */
+      if (location.protocol !== 'file:') {
+        var manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'manifest.webmanifest';
+        document.head.appendChild(manifestLink);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="翻页时钟">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-text">
+        <strong>翻页时钟</strong>
+        <small>FLIP CLOCK</small>
+      </span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" type="button" id="fullscreenBtn" aria-label="进入全屏" title="全屏 (F)">
+        <svg class="icon icon-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5"/></svg>
+        <svg class="icon icon-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>
+      </button>
+      <button class="icon-btn" type="button" id="settingsBtn" aria-label="打开设置" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false" title="设置 (S)">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M12 17h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="9.5" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="clock-shell" id="clockShell">
+      <div class="meta-row" id="metaRow">
+        <p class="date" id="dateLine">
+          <span id="dateText"></span>
+          <span class="date-divider" aria-hidden="true"></span>
+          <span id="weekdayText"></span>
+        </p>
+        <p class="period" id="period" hidden></p>
+      </div>
+
+      <section class="clock" id="clock" role="img" aria-label="当前时间">
+        <div class="time-group" data-unit="hours"></div>
+        <span class="colon" data-colon aria-hidden="true"><i></i><i></i></span>
+        <div class="time-group" data-unit="minutes"></div>
+        <span class="colon seconds" data-colon aria-hidden="true"><i></i><i></i></span>
+        <div class="time-group" data-unit="seconds"></div>
+      </section>
+
+      <div class="under-row">
+        <p class="shortcut-hint">
+          <kbd>F</kbd><span>全屏</span><span class="hint-sep">·</span><kbd>S</kbd><span>设置</span>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true" tabindex="-1" inert>
+    <header class="drawer-header">
+      <div>
+        <p class="eyebrow">PREFERENCES</p>
+        <h2 id="drawerTitle">显示设置</h2>
+      </div>
+      <button class="icon-btn small" type="button" id="closeDrawerBtn" aria-label="关闭设置">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <div class="drawer-scroll">
+      <section aria-labelledby="themeHeading">
+        <h3 class="section-heading" id="themeHeading">主题</h3>
+        <div class="theme-options" role="group" aria-labelledby="themeHeading">
+          <button class="theme-option" type="button" data-theme-choice="midnight" aria-pressed="true">
+            <span class="theme-preview" aria-hidden="true">
+              <span class="mini-card">1</span>
+              <span class="mini-colon"></span>
+              <span class="mini-card">2</span>
+            </span>
+            <span class="theme-name">夜幕
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>
+              </span>
+            </span>
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="paper" aria-pressed="false">
+            <span class="theme-preview" aria-hidden="true">
+              <span class="mini-card">1</span>
+              <span class="mini-colon"></span>
+              <span class="mini-card">2</span>
+            </span>
+            <span class="theme-name">暖纸
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>
+              </span>
+            </span>
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="ocean" aria-pressed="false">
+            <span class="theme-preview" aria-hidden="true">
+              <span class="mini-card">1</span>
+              <span class="mini-colon"></span>
+              <span class="mini-card">2</span>
+            </span>
+            <span class="theme-name">深海
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="timeHeading">
+        <h3 class="section-heading" id="timeHeading">时间显示</h3>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-label">时间格式</span>
+              <span class="setting-desc">在 24 小时制与上午 / 下午制之间切换</span>
+            </div>
+            <div class="segmented" role="group" aria-label="时间格式">
+              <button type="button" data-hour12="false" aria-pressed="true">24 小时</button>
+              <button type="button" data-hour12="true" aria-pressed="false">12 小时</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-label">显示秒</span>
+              <span class="setting-desc">关闭后画面更安静，只在分钟翻页</span>
+            </div>
+            <button class="switch" type="button" role="switch" aria-label="显示秒" aria-checked="true" data-setting="showSeconds"></button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-label">显示日期</span>
+              <span class="setting-desc">在上方显示中文日期与星期</span>
+            </div>
+            <button class="switch" type="button" role="switch" aria-label="显示日期" aria-checked="true" data-setting="showDate"></button>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="feelHeading">
+        <h3 class="section-heading" id="feelHeading">声音与屏幕</h3>
+        <div class="settings-card">
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-label">翻页音效</span>
+              <span class="setting-desc">卡片翻动时播放轻柔的机械声</span>
+            </div>
+            <button class="switch" type="button" role="switch" aria-label="翻页音效" aria-checked="false" data-setting="sound"></button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <span class="setting-label">屏幕常亮</span>
+              <span class="setting-desc">时钟可见时，阻止设备自动息屏</span>
+            </div>
+            <button class="switch" type="button" role="switch" aria-label="屏幕常亮" aria-checked="false" data-setting="keepAwake"></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="actionsSection" aria-labelledby="actionsHeading">
+        <h3 class="section-heading" id="actionsHeading">快捷操作</h3>
+        <div class="menu-actions">
+          <button class="action-btn" type="button" id="fullscreenAction">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5"/></svg>
+            </span>
+            <span class="action-copy">
+              <span class="action-title" id="fullscreenActionTitle">进入全屏</span>
+              <span class="action-desc">自动隐藏按钮与提示，画面更纯粹</span>
+            </span>
+            <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="action-btn" type="button" id="installAction">
+            <span class="action-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+            </span>
+            <span class="action-copy">
+              <span class="action-title">安装到桌面</span>
+              <span class="action-desc">像原生应用一样独立、离线运行</span>
+            </span>
+            <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="drawer-note">
+        <p>所有设置只保存在当前设备，不会上传到任何地方。</p>
+        <p class="drawer-shortcuts"><kbd>F</kbd> 全屏 <span>·</span> <kbd>S</kbd> 设置 <span>·</span> 双击时钟也可全屏</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
